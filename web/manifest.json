@@ -1,0 +1,17 @@
+{
+  "name": "NexDesk IoT",
+  "short_name": "NexDesk",
+  "description": "Hệ thống quản lý, giám sát và điều khiển laptop thông minh cùng ESP32 & STM32F401RE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Cpath d='M28 84V44l36-18 36 18v40L64 102 28 84z' fill='none' stroke='%2338bdf8' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='64' cy='64' r='14' fill='%2322c55e'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}

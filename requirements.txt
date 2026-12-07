@@ -1,0 +1,6 @@
+# Core (đã có sẵn trên máy)
+aiohttp>=3.9.0
+
+# Optional (tự động dùng nếu có, không bắt buộc ở Giai đoạn 1)
+# psutil>=6.0.0
+# pyserial>=3.5

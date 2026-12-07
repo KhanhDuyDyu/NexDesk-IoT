@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Runtime SQLite database & user shared files
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+shared_files/*
+!shared_files/.gitkeep
+
+# STM32CubeIDE build artifacts
+firmware/NexDeskIoT_STM32/Debug/
+firmware/NexDeskIoT_STM32/Release/
+*.elf
+*.bin
+*.hex
+*.o
+*.d
+*.map
+*.list
+
+# Office temp lock files & editor metadata
+~$*.docx
+~$*.xlsx
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

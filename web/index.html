@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NexDesk IoT" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>NexDesk IoT — Smart Laptop Control</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- PIN Lock Overlay -->
+  <div class="pin-overlay hidden" id="pinOverlay">
+    <div class="pin-card">
+      <div class="pin-ico">🔐</div>
+      <h2>NexDesk IoT đang khóa PIN</h2>
+      <p class="muted">Nhập mã PIN bảo vệ để điều khiển laptop từ xa.</p>
+      <form onsubmit="submitPinLogin(event)" class="pin-form">
+        <input type="password" inputmode="numeric" id="pinLoginInput" placeholder="Nhập mã PIN..." autocomplete="off" required />
+        <button type="submit" class="btn lg primary">Mở khóa</button>
+      </form>
+      <div class="pin-err hidden" id="pinLoginErr"></div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <div class="brand-name">NexDesk IoT</div>
+          <div class="brand-sub">Pro Suite · Dual-MCU</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktopNav">
+        <button class="nav-item active" data-tab="dashboard"><span>📊</span> Tổng quan</button>
+        <button class="nav-item" data-tab="hardware"><span>🖥️</span> Phần cứng &amp; Tiến trình</button>
+        <button class="nav-item" data-tab="remote"><span>📱</span> Điều khiển &amp; Touchpad</button>
+        <button class="nav-item" data-tab="mcu"><span>🎛️</span> ESP32 ↔ STM32</button>
+        <button class="nav-item" data-tab="files"><span>📂</span> File &amp; Clipboard</button>
+        <button class="nav-item" data-tab="focus"><span>⏱️</span> Tập trung (Pomodoro)</button>
+        <button class="nav-item" data-tab="automation"><span>⚙️</span> Tự động hóa</button>
+        <button class="nav-item" data-tab="ai"><span>🤖</span> Trợ lý AI</button>
+        <button class="nav-item" data-tab="stats"><span>📈</span> Thống kê &amp; Bảo mật</button>
+        <button class="nav-item" data-tab="iot">
+          <span>🔔</span> IoT COM &amp; Thông báo
+          <span class="badge hidden" id="sidebarAlertBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="conn-pill" id="connPill">
+          <span class="dot"></span>
+          <span id="connText">Đang kết nối...</span>
+        </div>
+        <div class="lan-box">
+          <div class="lan-label">Mở trên iPhone (cùng Wi-Fi):</div>
+          <code id="lanUrlText">http://localhost:8765</code>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Tổng quan hệ thống</h1>
+          <div class="topbar-sub" id="topbarMeta">Lenovo LOQ · Đang tải dữ liệu...</div>
+        </div>
+        <div class="topbar-actions">
+          <span class="ws-chip" id="workspaceChip">🖥️ Bình thường</span>
+          <button class="icon-btn" id="voiceToggleBtn" title="Bật/tắt đọc giọng nói thử nghiệm trên trình duyệt">🔇</button>
+          <button class="icon-btn" id="themeToggleBtn" title="Đổi Dark/Light Mode">🌙</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: DASHBOARD -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="kpi-grid">
+            <article class="card kpi">
+              <div class="kpi-head"><span>CPU</span><span class="kpi-tag" id="cpuTempTag">-- nhân</span></div>
+              <div class="kpi-val" id="cpuPct">--%</div>
+              <div class="bar"><div class="bar-fill cpu" id="cpuBar"></div></div>
+              <div class="kpi-foot" id="cpuFoot">Đang đo tải CPU</div>
+            </article>
+
+            <article class="card kpi">
+              <div class="kpi-head"><span>GPU NVIDIA</span><span class="kpi-tag" id="gpuTemp">--°C</span></div>
+              <div class="kpi-val" id="gpuUtil">--%</div>
+              <div class="bar"><div class="bar-fill gpu" id="gpuBar"></div></div>
+              <div class="kpi-foot" id="gpuFoot">VRAM -- / -- MB · -- W</div>
+            </article>
+
+            <article class="card kpi">
+              <div class="kpi-head"><span>RAM</span><span class="kpi-tag" id="ramTotal">-- GB</span></div>
+              <div class="kpi-val" id="ramPct">--%</div>
+              <div class="bar"><div class="bar-fill ram" id="ramBar"></div></div>
+              <div class="kpi-foot" id="ramFoot">Đang dùng -- GB</div>
+            </article>
+
+            <article class="card kpi">
+              <div class="kpi-head"><span>Pin Laptop</span><span class="kpi-tag" id="batState">--</span></div>
+              <div class="kpi-val" id="batPct">--%</div>
+              <div class="bar"><div class="bar-fill bat" id="batBar"></div></div>
+              <div class="kpi-foot" id="batFoot">Kiểm tra nguồn...</div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Lenovo LOQ — Hiệu năng, Quạt &amp; Đèn bàn phím</h2>
+              <div class="chip-row">
+                <span class="muted" id="lenovoFansTag">Quạt: --</span>
+                <span class="pill-ok" id="lenovoBackendDash">Đang kiểm tra...</span>
+              </div>
+            </div>
+            <div class="lenovo-mode-grid" id="lenovoModesDash"></div>
+            <div class="kbd-bar">
+              <span class="muted">⌨️ Đèn nền bàn phím Lenovo (Admin):</span>
+              <div class="chip-row">
+                <button class="btn sm" id="kbdBtn0" onclick="sendLenovoKbd(0)">Tắt</button>
+                <button class="btn sm" id="kbdBtn1" onclick="sendLenovoKbd(1)">Sáng nhẹ</button>
+                <button class="btn sm" id="kbdBtn2" onclick="sendLenovoKbd(2)">Sáng mạnh</button>
+              </div>
+            </div>
+          </article>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>Biểu đồ hiệu năng thời gian thực</h2>
+                <div class="legend">
+                  <span class="lg cpu">CPU %</span>
+                  <span class="lg ram">RAM %</span>
+                  <span class="lg gpu">GPU °C</span>
+                </div>
+              </div>
+              <canvas id="telemetryChart" height="210"></canvas>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Điều khiển nhanh &amp; Kết nối</h2>
+                <span class="pill-ok" id="mcuMiniStatus">Dual-MCU Simulator</span>
+              </div>
+              <div class="quick-grid">
+                <button class="btn" onclick="sendControl('volume_down')">🔉 Giảm âm</button>
+                <button class="btn" onclick="sendControl('volume_up')">🔊 Tăng âm</button>
+                <button class="btn" onclick="sendControl('volume_mute')">🔇 Tắt tiếng</button>
+                <button class="btn" onclick="sendControl('media_play_pause')">⏯️ Media</button>
+                <button class="btn" onclick="speakDynamicStatus()">🗣️ Đọc loa</button>
+                <button class="btn" onclick="sendControl('screenshot')">📸 Chụp MH</button>
+                <button class="btn" onclick="sendWorkspace('study')">📚 Study</button>
+                <button class="btn warn" onclick="confirmControl('lock', 'Khóa màn hình Windows ngay?')">🔒 Khóa máy</button>
+              </div>
+              <div class="mini-stats">
+                <div><span>Mạng ↓ / ↑</span><strong id="netSpeed">-- / -- KB/s</strong></div>
+                <div><span>Uptime</span><strong id="uptimeVal">--</strong></div>
+                <div><span>IP LAN (iPhone)</span><strong id="lanIpVal">--</strong></div>
+                <div><span>Client Web</span><strong id="wsClientsVal">1</strong></div>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Ổ đĩa lưu trữ</h2>
+              <span class="muted">Cập nhật tự động</span>
+            </div>
+            <div class="disks-grid" id="disksGrid"></div>
+          </article>
+        </section>
+
+        <!-- TAB 2: HARDWARE, BATTERY HEALTH & TASK MANAGER -->
+        <section class="tab-panel" id="tab-hardware">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>Hardware Scanner — Nhận diện phần cứng</h2>
+                <button class="btn sm" onclick="loadHardware(true)">🔄 Quét lại</button>
+              </div>
+              <div id="hardwareSpecs" class="spec-list">Đang quét cấu hình...</div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Smart Battery — Sức khỏe pin &amp; Cảm biến</h2>
+                <span class="muted">WMI / Win32</span>
+              </div>
+              <div id="batteryHealthBox" class="mini-stats" style="margin-top:0;border-top:none;padding-top:0;margin-bottom:12px;"></div>
+              <div id="sensorMatrix" class="sensor-list"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Task Manager — Ứng dụng chiếm nhiều RAM nhất</h2>
+              <button class="btn sm" onclick="loadProcesses()">🔄 Làm mới</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Ứng dụng</th><th>PID</th><th>Số tiến trình</th><th>RAM (MB)</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="processTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- TAB 3: REMOTE CONTROL, TOUCHPAD & PRESENTATION -->
+        <section class="tab-panel" id="tab-remote">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>Remote Touchpad &amp; Slide PowerPoint</h2>
+                <span class="muted">Kéo 1 ngón để rê chuột · Chạm để click</span>
+              </div>
+              <div class="touchpad-area" id="touchpadArea">
+                <span>👆 Rê chuột tại đây (hỗ trợ cả iPhone &amp; Laptop)</span>
+              </div>
+              <div class="remote-pad" style="margin-top:10px;">
+                <button class="btn" onclick="sendControl('mouse_click', {button:'left'})">🖱️ Click trái</button>
+                <button class="btn" onclick="sendControl('mouse_click', {button:'double'})">🖱️ Double</button>
+                <button class="btn" onclick="sendControl('mouse_click', {button:'right'})">🖱️ Click phải</button>
+                <button class="btn" onclick="sendControl('mouse_scroll', {delta:240})">⬆️ Cuộn lên</button>
+                <button class="btn" onclick="sendControl('mouse_scroll', {delta:-240})">⬇️ Cuộn xuống</button>
+                <button class="btn" onclick="sendControl('screenshot')">📸 Chụp MH</button>
+              </div>
+              <div class="sub-section">
+                <h3>🎤 Thuyết trình PowerPoint</h3>
+                <div class="chip-row">
+                  <button class="btn primary" onclick="sendControl('slide_start')">▶️ Bắt đầu (F5)</button>
+                  <button class="btn lg" onclick="sendControl('slide_prev')">◀️ Slide trước</button>
+                  <button class="btn lg" onclick="sendControl('slide_next')">Slide sau ▶️</button>
+                  <button class="btn warn" onclick="sendControl('slide_exit')">⏹️ Thoát (Esc)</button>
+                </div>
+              </div>
+              <div class="sub-section">
+                <h3>⌨️ Gõ văn bản từ xa (hỗ trợ tiếng Việt)</h3>
+                <div class="form-row">
+                  <input type="text" id="remoteTypeInput" placeholder="Nhập nội dung muốn gõ vào laptop..." style="flex:1;" />
+                  <button class="btn primary" onclick="sendRemoteText(false)">Gửi</button>
+                  <button class="btn" onclick="sendRemoteText(true)">Gửi + Enter</button>
+                </div>
+              </div>
+            </article>
+
+            <div class="stack-col">
+              <article class="card">
+                <div class="card-head">
+                  <h2>Điều khiển âm thanh, Media &amp; Ứng dụng</h2>
+                </div>
+                <div class="remote-pad">
+                  <button class="btn lg" onclick="sendControl('media_prev')">⏮️ Trước</button>
+                  <button class="btn lg primary" onclick="sendControl('media_play_pause')">⏯️ Phát / Dừng</button>
+                  <button class="btn lg" onclick="sendControl('media_next')">⏭️ Tiếp</button>
+                  <button class="btn lg" onclick="sendControl('volume_down')">🔉 Giảm</button>
+                  <button class="btn lg" onclick="sendControl('volume_mute')">🔇 Mute</button>
+                  <button class="btn lg" onclick="sendControl('volume_up')">🔊 Tăng</button>
+                </div>
+                <div class="sub-section">
+                  <h3>Mở nhanh ứng dụng</h3>
+                  <div class="chip-row">
+                    <button class="btn" onclick="sendControl('launch_app', {app:'vscode'})">💻 VS Code</button>
+                    <button class="btn" onclick="sendControl('launch_app', {app:'stm32cubeide'})">🔧 STM32CubeIDE</button>
+                    <button class="btn" onclick="sendControl('launch_app', {app:'arduino'})">♾️ Arduino IDE</button>
+                    <button class="btn" onclick="sendControl('launch_app', {app:'terminal'})">⌨️ PowerShell</button>
+                    <button class="btn" onclick="sendControl('launch_app', {app:'explorer'})">📁 Explorer</button>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <h2>Nguồn &amp; Hẹn giờ tắt máy</h2>
+                  <span class="badge-warn hidden" id="shutdownCountdown"></span>
+                </div>
+                <div class="power-grid">
+                  <button class="btn lg warn" onclick="confirmControl('lock', 'Khóa màn hình laptop ngay?')">🔒 Khóa màn hình</button>
+                  <button class="btn lg warn" onclick="confirmControl('sleep', 'Đưa laptop vào chế độ Sleep?')">🌙 Sleep</button>
+                </div>
+                <div class="sub-section">
+                  <h3>Hẹn giờ tắt máy</h3>
+                  <div class="chip-row">
+                    <button class="btn danger" onclick="confirmControl('shutdown', 'Hẹn tắt máy sau 5 phút?', {minutes:5})">5 phút</button>
+                    <button class="btn danger" onclick="confirmControl('shutdown', 'Hẹn tắt máy sau 15 phút?', {minutes:15})">15 phút</button>
+                    <button class="btn danger" onclick="confirmControl('shutdown', 'Hẹn tắt máy sau 30 phút?', {minutes:30})">30 phút</button>
+                    <button class="btn danger" onclick="confirmControl('shutdown', 'Hẹn tắt máy sau 60 phút?', {minutes:60})">60 phút</button>
+                    <button class="btn primary" onclick="sendControl('cancel_shutdown')">✅ Hủy lịch tắt</button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Lenovo LOQ — Chế độ hiệu năng (Quiet / Auto / Performance)</h2>
+              <span class="pill-ok" id="lenovoBackendRemote">Đang kiểm tra...</span>
+            </div>
+            <div class="lenovo-mode-grid" id="lenovoModesRemote"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Workspace — Ngữ cảnh làm việc</h2>
+              <span class="muted">1 chạm đổi đồng bộ chế độ Lenovo, LED WS2812B, TFT &amp; DFPlayer</span>
+            </div>
+            <div class="workspace-grid" id="workspaceGrid"></div>
+          </article>
+        </section>
+
+        <!-- TAB 4: DUAL-MCU (ESP32 <-> STM32F401RE) -->
+        <section class="tab-panel" id="tab-mcu">
+          <div class="grid-2">
+            <article class="card mcu-unit">
+              <div class="card-head">
+                <h2>Thiết bị bàn (ESP32 ↔ STM32F401RE)</h2>
+                <span class="pill-ok" id="mcuModeBadge">USB 5V Safe Mode</span>
+              </div>
+
+              <div class="led-strip-wrap">
+                <div class="led-label">
+                  <span>2x WS2812B 8 LED (Song song đối xứng)</span>
+                  <span id="ledMetaText">solid · 30%</span>
+                </div>
+                <div class="led-strip" id="ledStrip"></div>
+              </div>
+
+              <div class="tft-bezel">
+                <div class="tft-header">
+                  <span>STM32 TFT 2.8" SPI (Sẵn sàng)</span>
+                  <span id="tftPageBadge">Trang 1/7</span>
+                </div>
+                <div class="tft-screen" id="tftScreen"></div>
+                <div class="tft-nav">
+                  <button class="btn sm" onclick="stepTftPage(-1)">◀ Trước</button>
+                  <select id="tftPageSelect" onchange="setTftPage(this.value)"></select>
+                  <button class="btn sm" onclick="stepTftPage(1)">Sau ▶</button>
+                </div>
+              </div>
+
+              <div class="hw-controls">
+                <div class="encoder-box">
+                  <div class="enc-title">Rotary Encoder EC11 · Chế độ: <strong id="encModeLabel">volume</strong></div>
+                  <div class="enc-btns">
+                    <button class="btn" onclick="triggerEncoder('ccw')">⟲ Xoay trái</button>
+                    <button class="btn primary" onclick="triggerEncoder('click')">⏺ Đổi chế độ</button>
+                    <button class="btn" onclick="triggerEncoder('cw')">⟳ Xoay phải</button>
+                  </div>
+                </div>
+                <div class="phy-buttons" id="phyButtons"></div>
+              </div>
+            </article>
+
+            <div class="stack-col">
+              <article class="card">
+                <div class="card-head">
+                  <h2>RGB Manager (2x WS2812B · 19 hiệu ứng)</h2>
+                  <label class="switch-inline">
+                    <input type="checkbox" id="ledEnabledChk" checked onchange="updateLedFromUi()" /> Bật LED
+                  </label>
+                </div>
+                <div class="chip-row" style="margin-bottom:12px;">
+                  <button class="btn sm primary" onclick="quickLedMode('music_bumchat')">🥁 Bùm Lên · Chát Xuống</button>
+                  <button class="btn sm primary" onclick="quickLedMode('music_vu')">🎵 VU Nhạc</button>
+                  <button class="btn sm primary" onclick="quickLedMode('music_center')">🎵 Bung tâm</button>
+                  <button class="btn sm primary" onclick="quickLedMode('music_rainbow')">🎵 Beat Cầu vồng</button>
+                  <button class="btn sm" onclick="quickLedMode('thermal')">🌡️ Nhiệt độ</button>
+                  <button class="btn sm" onclick="quickLedMode('charge_wave')">🔋 Sóng sạc</button>
+                  <button class="btn sm" onclick="quickLedMode('pomo_bar')">⏱️ Pomodoro</button>
+                  <button class="btn sm" onclick="quickLedMode('fire')">🔥 Ngọn lửa</button>
+                  <button class="btn sm" onclick="quickLedMode('ocean')">🌊 Sóng biển</button>
+                  <button class="btn sm" onclick="quickLedMode('cyber')">⚡ Cyberpunk</button>
+                  <button class="btn sm" onclick="quickLedMode('knight')">☄️ Sao băng</button>
+                  <button class="btn sm" onclick="quickLedMode('sparkle')">✨ Sao đêm</button>
+                  <button class="btn sm" onclick="quickLedMode('police')">🚨 Cảnh sát</button>
+                </div>
+                <div class="form-row">
+                  <label>Màu LED <input type="color" id="ledColorInp" value="#22C55E" oninput="updateLedFromUi(true)" onchange="updateLedFromUi(true)" /></label>
+                  <label>Hiệu ứng (19 chế độ)
+                    <select id="ledModeSel" onchange="updateLedFromUi()">
+                      <optgroup label="🎵 Nhảy theo nhạc (Windows WASAPI · 50 FPS)">
+                        <option value="music_bumchat">Bùm Lên · Chát Xuống (Kick ↑ / Snare ↓)</option>
+                        <option value="music_vu">VU Meter + Peak Hold</option>
+                        <option value="music_center">Bung từ tâm (Center Bass)</option>
+                        <option value="music_rainbow">Cầu vồng theo nhịp</option>
+                      </optgroup>
+                      <optgroup label="🧠 Thông minh theo dữ liệu Laptop">
+                        <option value="thermal">Nhiệt độ (Thermal Gradient)</option>
+                        <option value="charge_wave">Sóng sạc pin (Charging Wave)</option>
+                        <option value="pomo_bar">Thanh đếm ngược Pomodoro</option>
+                      </optgroup>
+                      <optgroup label="✨ Trang trí &amp; Gaming">
+                        <option value="solid">Sáng tĩnh</option>
+                        <option value="breathe">Nhịp thở</option>
+                        <option value="chase">Chạy đuổi có đuôi</option>
+                        <option value="rainbow">Cầu vồng mượt</option>
+                        <option value="knight">Sao băng qua lại (Knight)</option>
+                        <option value="fire">Ngọn lửa (Fire Flicker)</option>
+                        <option value="ocean">Sóng biển (Ocean Wave)</option>
+                        <option value="cyber">Cyberpunk Neon</option>
+                        <option value="sparkle">Sao đêm lấp lánh</option>
+                        <option value="police">Cảnh sát (Đỏ - Xanh)</option>
+                        <option value="blink">Nhấp nháy cảnh báo</option>
+                        <option value="dim">Ánh sáng rạp phim (Dim)</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <label>Thanh đo (khi Sáng tĩnh)
+                    <select id="ledBarSel" onchange="updateLedFromUi()">
+                      <option value="status">Theo trạng thái</option>
+                      <option value="cpu">Mức CPU (8 LED)</option>
+                      <option value="ram">Mức RAM (8 LED)</option>
+                      <option value="battery">Mức Pin (8 LED)</option>
+                      <option value="pomodoro">Tiến độ Pomodoro</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="slider-row">
+                  <span>Độ sáng (<strong id="ledBrVal">30%</strong> · tối đa 35% an toàn USB 5V)</span>
+                  <input type="range" id="ledBrRange" min="0" max="35" value="30" oninput="document.getElementById('ledBrVal').textContent=this.value+'%'" onchange="updateLedFromUi()" />
+                </div>
+                <div class="form-row">
+                  <div class="slider-row" style="flex:1;margin:4px 0;">
+                    <span>Tốc độ hiệu ứng (<strong id="ledSpdVal">3</strong>/5)</span>
+                    <input type="range" id="ledSpdRange" min="1" max="5" value="3" oninput="document.getElementById('ledSpdVal').textContent=this.value" onchange="updateLedFromUi()" />
+                  </div>
+                  <div class="slider-row" style="flex:1;margin:4px 0;">
+                    <span>Độ nhạy nhạc (<strong id="ledSensVal">1.2</strong>x · <span id="musicLiveBadge">Tắt</span>)</span>
+                    <input type="range" id="ledSensRange" min="0.5" max="2.5" step="0.1" value="1.2" oninput="document.getElementById('ledSensVal').textContent=Number(this.value).toFixed(1)" onchange="updateLedFromUi()" />
+                  </div>
+                  <label style="min-width:170px;">Chế độ bắt nhạc
+                    <select id="ledMusicSrcSel" onchange="updateLedFromUi()">
+                      <option value="bass">🥁 Bass &amp; Tiếng trống (FFT)</option>
+                      <option value="speaker">🔊 Toàn dải nhạc Laptop</option>
+                      <option value="mic">🎤 Micro (Vỗ tay / Phòng)</option>
+                    </select>
+                  </label>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <h2>Audio Manager (DFPlayer Mini + MicroSD 2GB)</h2>
+                  <label class="switch-inline">
+                    <input type="checkbox" id="audioMuteChk" onchange="updateAudioMute()" /> Im lặng
+                  </label>
+                </div>
+                <div class="df-last">
+                  <div class="df-badge" id="dfLastTrack">0001.mp3</div>
+                  <div class="df-text" id="dfLastText">Xin chào, NexDesk đã sẵn sàng</div>
+                </div>
+                <div class="slider-row">
+                  <span>Âm lượng loa 8Ω 3W (<strong id="dfVolVal">18</strong>/20 an toàn USB)</span>
+                  <input type="range" id="dfVolRange" min="0" max="20" value="18" oninput="document.getElementById('dfVolVal').textContent=this.value" onchange="updateAudioVol()" />
+                </div>
+                <div class="form-row">
+                  <select id="dfTrackSelect" style="flex:1;"></select>
+                  <button class="btn primary" onclick="playSelectedTrack()">▶️ Phát thử</button>
+                  <button class="btn" onclick="speakDynamicStatus()" title="Ghép các file 0100..0205 đọc nhiệt độ & % pin thật">🗣️ Đọc thông số động</button>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <h2>Luồng khung truyền UART (ESP32 ↔ STM32)</h2>
+                  <span class="muted">115200 bps · Checksum XOR</span>
+                </div>
+                <div class="uart-log" id="uartLog"></div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Button Customizer -->
+          <article class="card">
+            <div class="card-head">
+              <h2>Tùy chỉnh chức năng nút nhấn vật lý (không cần nạp lại STM32)</h2>
+              <button class="btn sm primary" onclick="saveButtonConfig()">💾 Lưu cấu hình nút</button>
+            </div>
+            <div class="btn-config-grid" id="btnConfigGrid"></div>
+            <p class="hint-text" style="margin-top:8px;">
+              Ghi chú phần cứng hiện tại: Nút rời <code>PC0</code> nhấn ngắn = <strong>BTN 1</strong>, giữ = <strong>BTN 5</strong> · Nút xanh <code>B1</code> nhấn ngắn = <strong>BTN 3</strong>, giữ = <strong>BTN 2</strong>.
+            </p>
+          </article>
+        </section>
+
+        <!-- TAB 5: FILE TRANSFER & CLIPBOARD -->
+        <section class="tab-panel" id="tab-files">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>Gửi File (iPhone ↔ Laptop qua LAN)</h2>
+                <button class="btn sm" onclick="loadFiles()">🔄 Làm mới</button>
+              </div>
+              <div class="upload-box">
+                <input type="file" id="fileUploadInput" multiple />
+                <button class="btn primary" onclick="uploadSelectedFiles()">⬆️ Tải lên Laptop</button>
+              </div>
+              <div class="muted" id="sharedDirLabel" style="margin:8px 0;">Thư mục: shared_files/</div>
+              <div id="filesList" class="rules-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Clipboard dùng chung (Laptop ↔ iPhone)</h2>
+                <button class="btn sm" onclick="loadClipboard()">📥 Đọc từ Laptop</button>
+              </div>
+              <textarea id="clipboardText" rows="5" placeholder="Dán link hoặc đoạn văn bản vào đây để gửi sang Laptop..."></textarea>
+              <div class="chip-row" style="margin-top:10px;">
+                <button class="btn primary" onclick="sendClipboard()">📤 Gửi vào Clipboard Laptop</button>
+                <button class="btn" onclick="copyClipboardToDevice()">📋 Copy về máy này</button>
+              </div>
+              <div class="sub-section">
+                <h3>Lịch sử gần đây</h3>
+                <div id="clipHistoryList" class="rules-list"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 6: FOCUS / POMODORO -->
+        <section class="tab-panel" id="tab-focus">
+          <div class="grid-2">
+            <article class="card focus-card">
+              <div class="card-head">
+                <h2>Đồng hồ Pomodoro</h2>
+                <span class="pill-ok" id="focusPhaseBadge">Phiên học tập</span>
+              </div>
+              <div class="pomo-clock" id="pomoClock">25:00</div>
+              <div class="bar big"><div class="bar-fill cpu" id="pomoBar"></div></div>
+              <div class="pomo-actions">
+                <button class="btn lg primary" id="pomoToggleBtn" onclick="sendFocus('toggle')">▶️ Bắt đầu</button>
+                <button class="btn lg" onclick="sendFocus('reset')">🔄 Đặt lại</button>
+              </div>
+              <div class="pomo-presets">
+                <button class="btn sm" onclick="sendFocus('configure', {work_minutes:25, break_minutes:5})">25 / 5 phút</button>
+                <button class="btn sm" onclick="sendFocus('configure', {work_minutes:50, break_minutes:10})">50 / 10 phút</button>
+                <button class="btn sm" onclick="sendFocus('configure', {work_minutes:1, break_minutes:1})">Test nhanh 1 phút</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2>Thống kê phiên tập trung</h2></div>
+              <div class="mini-stats">
+                <div><span>Phiên hoàn thành hôm nay</span><strong id="pomoCompleted">0</strong></div>
+                <div><span>Trạng thái hiện tại</span><strong id="pomoStateText">Chờ bắt đầu</strong></div>
+                <div><span>Thời lượng học</span><strong id="pomoWorkCfg">25 phút</strong></div>
+                <div><span>Thời lượng nghỉ</span><strong id="pomoBreakCfg">5 phút</strong></div>
+              </div>
+              <p class="hint-text">
+                Khi hết phiên Pomodoro, NexDesk tự động gửi thông báo lên Web App (Laptop &amp; iPhone), đổi màu LED WS2812B và phát file <code>0010.mp3</code> trên DFPlayer Mini.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 7: AUTOMATION -->
+        <section class="tab-panel" id="tab-automation">
+          <article class="card">
+            <div class="card-head">
+              <h2>Thêm quy tắc tự động hóa mới</h2>
+              <span class="muted">Điều kiện → Hành động → Thông báo (có chống spam)</span>
+            </div>
+            <form id="ruleForm" class="rule-form" onsubmit="createRule(event)">
+              <input type="text" id="rName" placeholder="Tên quy tắc (VD: CPU quá tải)" required />
+              <select id="rMetric">
+                <option value="cpu_percent">CPU (%)</option>
+                <option value="ram_percent">RAM (%)</option>
+                <option value="gpu_temp">Nhiệt độ GPU (°C)</option>
+                <option value="battery_percent">Pin (%)</option>
+                <option value="disk_c_free_gb">Ổ C trống (GB)</option>
+              </select>
+              <select id="rOp">
+                <option value=">=">&gt;=</option>
+                <option value="<=">&lt;=</option>
+              </select>
+              <input type="number" id="rThreshold" value="85" step="1" required />
+              <select id="rTrack">
+                <option value="6">0006 - Nhiệt độ cao</option>
+                <option value="7">0007 - RAM sắp đầy</option>
+                <option value="4">0004 - Pin yếu</option>
+                <option value="5">0005 - Pin 80%</option>
+                <option value="8">0008 - Ổ đĩa đầy</option>
+                <option value="11">0011 - Nhắc uống nước</option>
+              </select>
+              <input type="color" id="rColor" value="#EF4444" title="Màu LED cảnh báo" />
+              <input type="text" id="rMessage" placeholder="Nội dung thông báo..." required />
+              <button type="submit" class="btn primary">+ Thêm quy tắc</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Danh sách quy tắc đang hoạt động</h2>
+              <button class="btn sm" onclick="loadRules()">🔄 Tải lại</button>
+            </div>
+            <div id="rulesList" class="rules-list"></div>
+          </article>
+        </section>
+
+        <!-- TAB 8: AI ASSISTANT -->
+        <section class="tab-panel" id="tab-ai">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>🤖 Trợ lý thông minh NexDesk</h2>
+                <span class="pill-ok" id="aiModeBadge">Local Smart Engine</span>
+              </div>
+              <div class="chip-row" style="margin-bottom:10px;">
+                <button class="btn sm" onclick="askAiQuick('Kiểm tra tình trạng laptop hôm nay')">Kiểm tra máy</button>
+                <button class="btn sm" onclick="askAiQuick('Tại sao máy đang nóng hoặc chậm?')">Phân tích nóng/chậm</button>
+                <button class="btn sm" onclick="askAiQuick('Ứng dụng nào đang ngốn RAM nhất?')">Top RAM</button>
+                <button class="btn sm" onclick="askAiQuick('Bật chế độ học tập')">Bật học tập</button>
+                <button class="btn sm" onclick="askAiQuick('Đọc thông số qua loa')">Đọc loa</button>
+              </div>
+              <div class="chat-box" id="aiChatBox">
+                <div class="chat-msg bot">Xin chào! Bạn có thể hỏi tình trạng laptop, nguyên nhân nóng/chậm hoặc ra lệnh trực tiếp bằng tiếng Việt (ví dụ: <em>"Bật Pomodoro 30 phút"</em>, <em>"Chuyển Lenovo sang im lặng"</em>).</div>
+              </div>
+              <form class="form-row" style="margin-top:10px;" onsubmit="sendAiPrompt(event)">
+                <input type="text" id="aiPromptInput" placeholder="Nhập câu hỏi hoặc lệnh tiếng Việt..." style="flex:1;" required />
+                <button type="submit" class="btn primary">Gửi</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Cấu hình AI Mở rộng (Tùy chọn)</h2>
+              </div>
+              <p class="hint-text" style="margin-top:0;">
+                Mặc định Trợ lý NexDesk chạy <strong>100% nội bộ miễn phí</strong> không cần API Key. Nếu muốn hỏi đáp tự do mở rộng với Google Gemini, bạn có thể nhập API Key tại đây:
+              </p>
+              <div class="stack-col" style="margin-top:12px;">
+                <label class="muted">Gemini API Key (để trống để dùng chế độ nội bộ)
+                  <input type="password" id="aiApiKeyInput" placeholder="AIza..." style="width:100%;margin-top:4px;" />
+                </label>
+                <button class="btn primary" onclick="saveAiConfig()">💾 Lưu cấu hình AI</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 9: STATISTICS & SECURITY CENTER -->
+        <section class="tab-panel" id="tab-stats">
+          <article class="card">
+            <div class="card-head">
+              <h2>📈 Thống kê &amp; Xuất báo cáo đồ án</h2>
+              <div class="chip-row">
+                <button class="btn sm" onclick="loadStats()">🔄 Cập nhật</button>
+                <a class="btn sm primary" id="exportCsvBtn" href="/api/stats/export?format=csv" target="_blank">📊 Xuất CSV (Excel)</a>
+                <a class="btn sm" id="exportHtmlBtn" href="/api/stats/export?format=html" target="_blank">🖨️ Báo cáo In / PDF</a>
+              </div>
+            </div>
+            <div class="kpi-grid" id="statsCardsGrid"></div>
+          </article>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>🔐 Bảo mật &amp; Khóa mã PIN</h2>
+                <span class="pill-ok" id="secPinBadge">Đang tắt PIN</span>
+              </div>
+              <div class="form-row">
+                <input type="password" inputmode="numeric" id="secNewPin" placeholder="Nhập PIN mới (4-8 chữ số)" style="flex:1;" />
+                <button class="btn primary" onclick="saveSecurityPin()">🔒 Bật / Đổi PIN</button>
+                <button class="btn warn" onclick="disableSecurityPin()">🔓 Tắt PIN</button>
+              </div>
+              <div class="sub-section">
+                <h3>📱 Ghép nối iPhone bằng mã QR (1 chạm)</h3>
+                <button class="btn primary" onclick="generatePairQr()">📷 Tạo mã QR ghép nối iPhone</button>
+                <div id="qrBox" class="qr-box hidden">
+                  <img id="qrImage" alt="QR Pairing" width="160" height="160" onerror="this.style.display='none'" />
+                  <div>
+                    <div class="muted">Quét bằng Camera iPhone hoặc mở link:</div>
+                    <code id="qrPairUrl" style="word-break:break-all;"></code>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Thiết bị đã ghép nối</h2>
+                <button class="btn sm danger" onclick="revokeAllDevices()">🚨 Ngắt toàn bộ kết nối</button>
+              </div>
+              <div id="secDevicesList" class="rules-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 10: IOT COM, USB SERIAL FALLBACK & NOTIFICATIONS -->
+        <section class="tab-panel" id="tab-iot">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-head">
+                <h2>IoT Toolbox — Cổng COM &amp; USB Serial dự phòng</h2>
+                <div class="chip-row">
+                  <span class="pill-ok" id="serialBridgeBadge">USB Serial: Chưa nối</span>
+                  <button class="btn sm primary" onclick="loadComPorts()">🔍 Quét COM</button>
+                </div>
+              </div>
+              <div id="comPortsList" class="com-list">Đang quét cổng COM...</div>
+              <p class="hint-text" style="margin-top:10px;">
+                💡 Khi ra quán cà phê bị chặn Wi-Fi, bạn có thể bấm <strong>Kết nối USB</strong> vào cổng COM của STM32/ESP32 để đồng bộ trực tiếp qua cáp USB (nhớ đóng Serial Monitor của Arduino IDE trước).
+              </p>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Trung tâm thông báo</h2>
+                <div class="chip-row">
+                  <button class="btn sm" onclick="markAlertsRead()">✓ Đã đọc</button>
+                  <button class="btn sm danger" onclick="clearAlerts()">🗑 Xóa</button>
+                </div>
+              </div>
+              <div id="alertsList" class="alerts-list"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Lịch sử lệnh điều khiển (Security Audit Log)</h2>
+              <button class="btn sm" onclick="loadLogs()">🔄 Làm mới</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Thời gian</th><th>Nguồn</th><th>Lệnh</th><th>Trạng thái</th><th>Chi tiết</th></tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- iPhone / Mobile Bottom Navigation -->
+    <nav class="mobile-nav" id="mobileNav">
+      <button class="m-nav-item active" data-tab="dashboard"><span>📊</span><small>Tổng quan</small></button>
+      <button class="m-nav-item" data-tab="remote"><span>📱</span><small>Touchpad</small></button>
+      <button class="m-nav-item" data-tab="mcu"><span>🎛️</span><small>MCU</small></button>
+      <button class="m-nav-item" data-tab="files"><span>📂</span><small>File</small></button>
+      <button class="m-nav-item" data-tab="ai"><span>🤖</span><small>AI</small></button>
+      <button class="m-nav-item" data-tab="stats"><span>📈</span><small>TK/PIN</small></button>
+    </nav>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/js/app.js"></script>
+</body>
+</html>
